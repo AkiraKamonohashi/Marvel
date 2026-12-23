@@ -1,5 +1,5 @@
-const CACHE = "marvel-v9";
-const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE = "marvel-v10";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon-v2-192.png", "./icon-v2-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
