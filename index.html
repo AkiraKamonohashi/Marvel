@@ -9,233 +9,924 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Marvel watch checklist</title>
 <style>
-:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--line:#e4e3dc;--acc:#d62828;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#f2f1ec;--mut:#9a9990;--line:#2b2b28;--acc:#ff5a4f;--card:#1c1c1a}}
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--line:#e4e3dc;--acc:#d62828;--card:#fff;--onacc:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#f2f1ec;--mut:#9a9990;--line:#2b2b28;--acc:#ff5a4f;--card:#1c1c1a;--onacc:#140000}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-header{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+button{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#top{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+header{padding:14px 16px 10px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:20px;margin:0}
 #count{color:var(--mut);font-size:14px;margin-top:2px}
-button{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
 .bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
 #fill{height:100%;width:0;background:var(--acc)}
-</style>
-<header>
-  <div class="top">
-    <div>
-      <h1>Marvel checklist</h1>
-      <div id="count">0 of 110 seen</div>
-    </div>
-    <button id="hide" type="button">Hide seen</button>
-  </div>
-  <div class="bar"><div id="fill"></div></div>
-</header>
-
-<style>
-ul{list-style:none;margin:0;padding:0 0 40px}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tab .k{font-size:12px;opacity:.75}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+#page{touch-action:pan-y;min-height:75vh}
+.tools{padding:12px 16px 4px}
+#catcount{color:var(--mut);font-size:14px;margin-bottom:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+#q{width:100%;margin-top:10px;font:inherit;font-size:15px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
+#q:focus{outline:2px solid var(--acc);outline-offset:1px}
+#empty{margin:0;padding:28px 16px;text-align:center;color:var(--mut)}
+ul{list-style:none;margin:0;padding:8px 0 110px}
 li{border-bottom:1px solid var(--line)}
 li[hidden]{display:none}
 label{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer}
-input{width:24px;height:24px;flex:none;accent-color:var(--acc);margin:0}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--acc);margin:0}
 .t{display:flex;flex-direction:column;min-width:0}
 .t b{font-weight:600}
 .t small{color:var(--mut);font-size:13px;margin-top:1px}
+.t em{display:none;font-style:normal;color:var(--acc);font-size:12px;font-weight:600;margin-top:2px}
+.searching .t em{display:block}
 li.done .t b{color:var(--mut);text-decoration:line-through}
-li.sec{padding:22px 16px 8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);border-bottom:1px solid var(--line)}
+li.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--acc) 22%,transparent)}100%{background:transparent}}
+#next{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:4;background:var(--acc);color:var(--onacc);border:none;font-weight:600;padding:13px 20px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+</head>
+<body>
+<div id="top">
+  <header>
+    <div class="top">
+      <div>
+        <h1>Marvel checklist</h1>
+        <div id="count">0 of 124 seen overall</div>
+      </div>
+      <button id="hide" type="button">Hide seen</button>
+    </div>
+    <div class="bar"><div id="fill"></div></div>
+  </header>
+  <nav id="tabs" role="tablist" aria-label="Categories"></nav>
+</div>
+
+<div id="page">
+<div class="tools">
+  <div id="catcount"></div>
+  <div class="btns">
+    <button id="toggle" type="button">Select all</button>
+  </div>
+  <input id="q" type="search" placeholder="Search all titles…" autocomplete="off" aria-label="Search all titles">
+</div>
+<p id="empty" hidden></p>
 <ul id="list"></ul>
+</div>
+<button id="next" type="button">Next unseen ↓</button>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const ITEMS=[
-["#Marvel Cinematic Universe (MCU)"],
-["Iron Man","Movie","2008"],
-["The Incredible Hulk","Movie","2008"],
-["Iron Man 2","Movie","2010"],
-["Thor","Movie","2011"],
-["Captain America: The First Avenger","Movie","2011"],
-["The Avengers","Movie","2012"],
-["Iron Man 3","Movie","2013"],
-["Thor: The Dark World","Movie","2013"],
-["Captain America: The Winter Soldier","Movie","2014"],
-["Guardians of the Galaxy","Movie","2014"],
-["Avengers: Age of Ultron","Movie","2015"],
-["Ant-Man","Movie","2015"],
-["Captain America: Civil War","Movie","2016"],
-["Doctor Strange","Movie","2016"],
-["Guardians of the Galaxy Vol. 2","Movie","2017"],
-["Spider-Man: Homecoming","Movie","2017"],
-["Thor: Ragnarok","Movie","2017"],
-["Black Panther","Movie","2018"],
-["Avengers: Infinity War","Movie","2018"],
-["Ant-Man and the Wasp","Movie","2018"],
-["Captain Marvel","Movie","2019"],
-["Avengers: Endgame","Movie","2019"],
-["Spider-Man: Far From Home","Movie","2019"],
-["WandaVision","Series","2021"],
-["The Falcon and the Winter Soldier","Series","2021"],
-["Loki (Season 1)","Series","2021"],
-["Black Widow","Movie","2021"],
-["What If...? (Season 1)","Animated series","2021"],
-["Shang-Chi and the Legend of the Ten Rings","Movie","2021"],
-["Eternals","Movie","2021"],
-["Hawkeye","Series","2021"],
-["Spider-Man: No Way Home","Movie","2021"],
-["Moon Knight","Series","2022"],
-["Doctor Strange in the Multiverse of Madness","Movie","2022"],
-["Ms. Marvel","Series","2022"],
-["Thor: Love and Thunder","Movie","2022"],
-["I Am Groot","Animated shorts","2022"],
-["She-Hulk: Attorney at Law","Series","2022"],
-["Werewolf by Night","Special","2022"],
-["Black Panther: Wakanda Forever","Movie","2022"],
-["The Guardians of the Galaxy Holiday Special","Special","2022"],
-["Ant-Man and the Wasp: Quantumania","Movie","2023"],
-["Guardians of the Galaxy Vol. 3","Movie","2023"],
-["Secret Invasion","Series","2023"],
-["Loki (Season 2)","Series","2023"],
-["The Marvels","Movie","2023"],
-["What If...? (Season 2)","Animated series","2023"],
-["Echo","Series","2024"],
-["X-Men '97 (Season 1)","Animated series","2024"],
-["Deadpool & Wolverine","Movie","2024"],
-["Agatha All Along","Series","2024"],
-["What If...? (Season 3)","Animated series","2024"],
-["Your Friendly Neighborhood Spider-Man (Season 1)","Animated series","2025"],
-["Captain America: Brave New World","Movie","2025"],
-["Daredevil: Born Again (Season 1)","Series","2025"],
-["Thunderbolts*","Movie","2025"],
-["Ironheart","Series","2025"],
-["The Fantastic Four: First Steps","Movie","2025"],
-["Eyes of Wakanda","Animated series","2025"],
-["Marvel Zombies","Animated series","2025"],
-["Wonder Man","Series","2026"],
-["Daredevil: Born Again (Season 2)","Series","2026"],
-["The Punisher: One Last Kill","Special","2026"],
-["X-Men '97 (Season 2)","Animated series","2026"],
-["Spider-Man: Brand New Day","Movie","2026"],
-["VisionQuest","Series","2026"],
-["Avengers: Doomsday","Movie","2026"],
-["Your Friendly Neighborhood Spider-Man (Season 2)","Animated series","Jan 2027 · upcoming"],
-["Daredevil: Born Again (Season 3)","Series","Mar 2027 · upcoming"],
-["Avengers: Secret Wars","Movie","Dec 2027 · upcoming"],
-["#Other Marvel films (not MCU, but connected)"],
-["Blade","Blade series","1998"],
-["X-Men","X-Men (Fox)","2000"],
-["Blade II","Blade series","2002"],
-["Spider-Man","Spider-Man (Sony, Raimi)","2002"],
-["Daredevil","Daredevil","2003"],
-["X2: X-Men United","X-Men (Fox)","2003"],
-["Hulk","Hulk","2003"],
-["The Punisher","Punisher","2004"],
-["Spider-Man 2","Spider-Man (Sony, Raimi)","2004"],
-["Blade: Trinity","Blade series","2004"],
-["Elektra","Daredevil spin-off","2005"],
-["Fantastic Four (2005)","Fantastic Four (Fox)","2005"],
-["X-Men: The Last Stand","X-Men (Fox)","2006"],
-["Ghost Rider","Ghost Rider","2007"],
-["Spider-Man 3","Spider-Man (Sony, Raimi)","2007"],
-["Fantastic Four: Rise of the Silver Surfer","Fantastic Four (Fox)","2007"],
-["Punisher: War Zone","Punisher","2008"],
-["X-Men Origins: Wolverine","X-Men (Fox)","2009"],
-["X-Men: First Class","X-Men (Fox)","2011"],
-["Ghost Rider: Spirit of Vengeance","Ghost Rider","2012"],
-["The Amazing Spider-Man","Spider-Man (Sony, Garfield)","2012"],
-["The Wolverine","X-Men (Fox)","2013"],
-["The Amazing Spider-Man 2","Spider-Man (Sony, Garfield)","2014"],
-["X-Men: Days of Future Past","X-Men (Fox)","2014"],
-["Fantastic Four (2015)","Fantastic Four (Fox, reboot)","2015"],
-["Deadpool","Deadpool (Fox)","2016"],
-["X-Men: Apocalypse","X-Men (Fox)","2016"],
-["Logan","X-Men (Fox)","2017"],
-["Deadpool 2","Deadpool (Fox)","2018"],
-["Venom","Sony Spider-Man Universe","2018"],
-["Spider-Man: Into the Spider-Verse","Spider-Verse (animated)","2018"],
-["Dark Phoenix","X-Men (Fox)","2019"],
-["The New Mutants","X-Men (Fox)","2020"],
-["Venom: Let There Be Carnage","Sony Spider-Man Universe","2021"],
-["Morbius","Sony Spider-Man Universe","2022"],
-["Spider-Man: Across the Spider-Verse","Spider-Verse (animated)","2023"],
-["Madame Web","Sony Spider-Man Universe","2024"],
-["Venom: The Last Dance","Sony Spider-Man Universe","2024"],
-["Kraven the Hunter","Sony Spider-Man Universe","2024"],
-["Spider-Man: Beyond the Spider-Verse","Spider-Verse (animated)","2027 · upcoming"]
+const CATS=[
+{
+"id": "mcu-movies",
+"short": "MCU Movies",
+"name": "MCU Movies",
+"items": [
+[
+"Iron Man",
+"Movie",
+"2008"
+],
+[
+"The Incredible Hulk",
+"Movie",
+"2008"
+],
+[
+"Iron Man 2",
+"Movie",
+"2010"
+],
+[
+"Thor",
+"Movie",
+"2011"
+],
+[
+"Captain America: The First Avenger",
+"Movie",
+"2011"
+],
+[
+"The Avengers",
+"Movie",
+"2012"
+],
+[
+"Iron Man 3",
+"Movie",
+"2013"
+],
+[
+"Thor: The Dark World",
+"Movie",
+"2013"
+],
+[
+"Captain America: The Winter Soldier",
+"Movie",
+"2014"
+],
+[
+"Guardians of the Galaxy",
+"Movie",
+"2014"
+],
+[
+"Avengers: Age of Ultron",
+"Movie",
+"2015"
+],
+[
+"Ant-Man",
+"Movie",
+"2015"
+],
+[
+"Captain America: Civil War",
+"Movie",
+"2016"
+],
+[
+"Doctor Strange",
+"Movie",
+"2016"
+],
+[
+"Guardians of the Galaxy Vol. 2",
+"Movie",
+"2017"
+],
+[
+"Spider-Man: Homecoming",
+"Movie",
+"2017"
+],
+[
+"Thor: Ragnarok",
+"Movie",
+"2017"
+],
+[
+"Black Panther",
+"Movie",
+"2018"
+],
+[
+"Avengers: Infinity War",
+"Movie",
+"2018"
+],
+[
+"Ant-Man and the Wasp",
+"Movie",
+"2018"
+],
+[
+"Captain Marvel",
+"Movie",
+"2019"
+],
+[
+"Avengers: Endgame",
+"Movie",
+"2019"
+],
+[
+"Spider-Man: Far From Home",
+"Movie",
+"2019"
+],
+[
+"Black Widow",
+"Movie",
+"2021"
+],
+[
+"Shang-Chi and the Legend of the Ten Rings",
+"Movie",
+"2021"
+],
+[
+"Eternals",
+"Movie",
+"2021"
+],
+[
+"Spider-Man: No Way Home",
+"Movie",
+"2021"
+],
+[
+"Doctor Strange in the Multiverse of Madness",
+"Movie",
+"2022"
+],
+[
+"Thor: Love and Thunder",
+"Movie",
+"2022"
+],
+[
+"Black Panther: Wakanda Forever",
+"Movie",
+"2022"
+],
+[
+"Ant-Man and the Wasp: Quantumania",
+"Movie",
+"2023"
+],
+[
+"Guardians of the Galaxy Vol. 3",
+"Movie",
+"2023"
+],
+[
+"The Marvels",
+"Movie",
+"2023"
+],
+[
+"Deadpool & Wolverine",
+"Movie",
+"2024"
+],
+[
+"Captain America: Brave New World",
+"Movie",
+"2025"
+],
+[
+"Thunderbolts*",
+"Movie",
+"2025"
+],
+[
+"The Fantastic Four: First Steps",
+"Movie",
+"2025"
+],
+[
+"Spider-Man: Brand New Day",
+"Movie",
+"2026"
+],
+[
+"Avengers: Doomsday",
+"Movie",
+"2026"
+],
+[
+"Avengers: Secret Wars",
+"Movie",
+"Dec 2027 · upcoming"
+],
+[
+"Marvel's X-Men (MCU reboot)",
+"Movie",
+"May 2028 · upcoming"
+],
+[
+"Blade (MCU reboot)",
+"Movie",
+"TBA · upcoming"
+]
+]
+},
+{
+"id": "mcu-series",
+"short": "MCU Series",
+"name": "MCU Series and Specials",
+"items": [
+[
+"WandaVision",
+"Series",
+"2021"
+],
+[
+"The Falcon and the Winter Soldier",
+"Series",
+"2021"
+],
+[
+"Loki (Season 1)",
+"Series",
+"2021"
+],
+[
+"Hawkeye",
+"Series",
+"2021"
+],
+[
+"Moon Knight",
+"Series",
+"2022"
+],
+[
+"Ms. Marvel",
+"Series",
+"2022"
+],
+[
+"She-Hulk: Attorney at Law",
+"Series",
+"2022"
+],
+[
+"Werewolf by Night",
+"Special",
+"2022"
+],
+[
+"The Guardians of the Galaxy Holiday Special",
+"Special",
+"2022"
+],
+[
+"Secret Invasion",
+"Series",
+"2023"
+],
+[
+"Loki (Season 2)",
+"Series",
+"2023"
+],
+[
+"Echo",
+"Series",
+"2024"
+],
+[
+"Agatha All Along",
+"Series",
+"2024"
+],
+[
+"Daredevil: Born Again (Season 1)",
+"Series",
+"2025"
+],
+[
+"Ironheart",
+"Series",
+"2025"
+],
+[
+"Wonder Man",
+"Series",
+"2026"
+],
+[
+"Daredevil: Born Again (Season 2)",
+"Series",
+"2026"
+],
+[
+"The Punisher: One Last Kill",
+"Special",
+"2026"
+],
+[
+"VisionQuest",
+"Series",
+"2026"
+],
+[
+"Daredevil: Born Again (Season 3)",
+"Series",
+"Mar 2027 · upcoming"
+],
+[
+"Zodiac",
+"Series",
+"2028 · upcoming"
+]
+]
+},
+{
+"id": "mcu-anim",
+"short": "MCU Animated",
+"name": "MCU Animated (cartoons)",
+"items": [
+[
+"What If...? (Season 1)",
+"Animated series",
+"2021"
+],
+[
+"I Am Groot",
+"Animated shorts",
+"2022"
+],
+[
+"What If...? (Season 2)",
+"Animated series",
+"2023"
+],
+[
+"X-Men '97 (Season 1)",
+"Animated series",
+"2024"
+],
+[
+"What If...? (Season 3)",
+"Animated series",
+"2024"
+],
+[
+"Your Friendly Neighborhood Spider-Man (Season 1)",
+"Animated series",
+"2025"
+],
+[
+"Eyes of Wakanda",
+"Animated series",
+"2025"
+],
+[
+"Marvel Zombies",
+"Animated series",
+"2025"
+],
+[
+"X-Men '97 (Season 2)",
+"Animated series",
+"2026"
+],
+[
+"Your Friendly Neighborhood Spider-Man (Season 2)",
+"Animated series",
+"Jan 2027 · upcoming"
+]
+]
+},
+{
+"id": "sony",
+"short": "Sony",
+"name": "Sony films and series",
+"items": [
+[
+"Spider-Man",
+"Spider-Man (Sony, Raimi)",
+"2002"
+],
+[
+"Spider-Man 2",
+"Spider-Man (Sony, Raimi)",
+"2004"
+],
+[
+"Ghost Rider",
+"Ghost Rider (Sony)",
+"2007"
+],
+[
+"Spider-Man 3",
+"Spider-Man (Sony, Raimi)",
+"2007"
+],
+[
+"Ghost Rider: Spirit of Vengeance",
+"Ghost Rider (Sony)",
+"2012"
+],
+[
+"The Amazing Spider-Man",
+"Spider-Man (Sony, Garfield)",
+"2012"
+],
+[
+"The Amazing Spider-Man 2",
+"Spider-Man (Sony, Garfield)",
+"2014"
+],
+[
+"Venom",
+"Sony Spider-Man Universe",
+"2018"
+],
+[
+"Spider-Man: Into the Spider-Verse",
+"Spider-Verse (animated)",
+"2018"
+],
+[
+"Venom: Let There Be Carnage",
+"Sony Spider-Man Universe",
+"2021"
+],
+[
+"Morbius",
+"Sony Spider-Man Universe",
+"2022"
+],
+[
+"Spider-Man: Across the Spider-Verse",
+"Spider-Verse (animated)",
+"2023"
+],
+[
+"Madame Web",
+"Sony Spider-Man Universe",
+"2024"
+],
+[
+"Venom: The Last Dance",
+"Sony Spider-Man Universe",
+"2024"
+],
+[
+"Kraven the Hunter",
+"Sony Spider-Man Universe",
+"2024"
+],
+[
+"Spider-Noir",
+"Series (Prime Video)",
+"2026"
+],
+[
+"Spider-Man: Beyond the Spider-Verse",
+"Spider-Verse (animated)",
+"2027 · upcoming"
+]
+]
+},
+{
+"id": "disney",
+"short": "Disney",
+"name": "Disney (Netflix Defenders shows)",
+"items": [
+[
+"Daredevil (Netflix series)",
+"Series (3 seasons)",
+"2015–2018"
+],
+[
+"Jessica Jones",
+"Series (3 seasons)",
+"2015–2019"
+],
+[
+"Luke Cage",
+"Series (2 seasons)",
+"2016–2018"
+],
+[
+"Iron Fist",
+"Series (2 seasons)",
+"2017–2018"
+],
+[
+"The Defenders",
+"Series",
+"2017"
+],
+[
+"The Punisher (Netflix series)",
+"Series (2 seasons)",
+"2017–2019"
+]
+]
+},
+{
+"id": "fox",
+"short": "Fox",
+"name": "Fox films and series",
+"items": [
+[
+"X-Men",
+"X-Men (Fox)",
+"2000"
+],
+[
+"Daredevil",
+"Daredevil (Fox)",
+"2003"
+],
+[
+"X2: X-Men United",
+"X-Men (Fox)",
+"2003"
+],
+[
+"Elektra",
+"Daredevil spin-off (Fox)",
+"2005"
+],
+[
+"Fantastic Four (2005)",
+"Fantastic Four (Fox)",
+"2005"
+],
+[
+"X-Men: The Last Stand",
+"X-Men (Fox)",
+"2006"
+],
+[
+"Fantastic Four: Rise of the Silver Surfer",
+"Fantastic Four (Fox)",
+"2007"
+],
+[
+"X-Men Origins: Wolverine",
+"X-Men (Fox)",
+"2009"
+],
+[
+"X-Men: First Class",
+"X-Men (Fox)",
+"2011"
+],
+[
+"The Wolverine",
+"X-Men (Fox)",
+"2013"
+],
+[
+"X-Men: Days of Future Past",
+"X-Men (Fox)",
+"2014"
+],
+[
+"Fantastic Four (2015)",
+"Fantastic Four (Fox, reboot)",
+"2015"
+],
+[
+"Deadpool",
+"Deadpool (Fox)",
+"2016"
+],
+[
+"X-Men: Apocalypse",
+"X-Men (Fox)",
+"2016"
+],
+[
+"Logan",
+"X-Men (Fox)",
+"2017"
+],
+[
+"Legion",
+"X-Men (Fox) series",
+"2017–2019"
+],
+[
+"The Gifted",
+"X-Men (Fox) series",
+"2017–2019"
+],
+[
+"Deadpool 2",
+"Deadpool (Fox)",
+"2018"
+],
+[
+"Dark Phoenix",
+"X-Men (Fox)",
+"2019"
+],
+[
+"The New Mutants",
+"X-Men (Fox)",
+"2020"
+]
+]
+},
+{
+"id": "mtv",
+"short": "Marvel TV",
+"name": "Marvel TV (ABC, Freeform, Hulu)",
+"items": [
+[
+"Agents of S.H.I.E.L.D.",
+"Series (7 seasons)",
+"2013–2020"
+],
+[
+"Agent Carter (Seasons 1–2)",
+"Series",
+"2015–2016"
+],
+[
+"Inhumans",
+"Series",
+"2017"
+],
+[
+"Runaways",
+"Series",
+"2017–2019"
+],
+[
+"Cloak & Dagger",
+"Series",
+"2018–2019"
+],
+[
+"Helstrom",
+"Series",
+"2020"
+],
+[
+"M.O.D.O.K.",
+"Animated series",
+"2021"
+],
+[
+"Hit-Monkey",
+"Animated series",
+"2021–2022"
+]
+]
+}
 ];
 
-const KEY="mcu-seen-v1";
-const list=document.getElementById("list");
-const countEl=document.getElementById("count");
-const fillEl=document.getElementById("fill");
-const hideBtn=document.getElementById("hide");
-let seen=new Set(), hideSeen=false, touched=false, remote=null, timer=0;
+const KEY="mcu-seen-v1", TABKEY="mcu-tab-v1";
+const $=id=>document.getElementById(id);
+const topEl=$("top"), tabsEl=$("tabs"), listEl=$("list"), countEl=$("count"), fillEl=$("fill");
+const hideBtn=$("hide"), toggleBtn=$("toggle"), qEl=$("q"), nextBtn=$("next");
+const catEl=$("catcount"), emptyEl=$("empty"), toastEl=$("toast");
 
-function loadLocal(){
-  try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}
-}
-function saveLocal(){
-  try{localStorage.setItem(KEY,JSON.stringify([...seen]))}catch(e){}
-}
-function saveRemote(){}
+let seen=new Set(), hideSeen=false, active=CATS[0].id, q="", toastTimer=0;
+try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(v))seen=new Set(v)}catch(e){}
+try{const t=localStorage.getItem(TABKEY);if(t&&CATS.some(c=>c.id===t))active=t}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify([...seen]))}catch(e){}}
+function saveTab(){try{localStorage.setItem(TABKEY,active)}catch(e){}}
 
-const frag=document.createDocumentFragment();
+const tabBtns={};
+CATS.forEach(c=>{
+  const b=document.createElement("button");
+  b.type="button";b.className="tab";b.setAttribute("role","tab");
+  const n=document.createElement("span");n.textContent=c.short;
+  const k=document.createElement("span");k.className="k";
+  b.append(n,k);
+  b.addEventListener("click",()=>{q="";qEl.value="";setTab(c.id)});
+  tabsEl.append(b);
+  tabBtns[c.id]={b,k};
+});
+
 const rows=[];
-ITEMS.forEach(([name,type,year])=>{
-  if(name[0]==="#"){
-    const h=document.createElement("li");
-    h.className="sec";
-    h.textContent=name.slice(1);
-    frag.append(h);
-    return;
-  }
+const frag=document.createDocumentFragment();
+CATS.forEach(c=>c.items.forEach(([name,type,year])=>{
   const li=document.createElement("li");
   const lab=document.createElement("label");
-  const cb=document.createElement("input");
-  cb.type="checkbox";
-  const t=document.createElement("span");
-  t.className="t";
-  const b=document.createElement("b");
-  b.textContent=name;
-  const s=document.createElement("small");
-  s.textContent=type+" · "+year;
-  t.append(b,s);
-  lab.append(cb,t);
-  li.append(lab);
-  frag.append(li);
+  const cb=document.createElement("input");cb.type="checkbox";
+  const t=document.createElement("span");t.className="t";
+  const b=document.createElement("b");b.textContent=name;
+  const s=document.createElement("small");s.textContent=type+" · "+year;
+  const em=document.createElement("em");em.textContent=c.name;
+  t.append(b,s,em);lab.append(cb,t);li.append(lab);frag.append(li);
   cb.addEventListener("change",()=>{
-    touched=true;
     if(cb.checked)seen.add(name);else seen.delete(name);
-    render();saveLocal();saveRemote();
+    render();save();
   });
-  rows.push({name,li,cb});
-});
-list.append(frag);
+  rows.push({name,cat:c.id,li,cb,hay:(name+" "+type+" "+year+" "+c.name).toLowerCase()});
+}));
+listEl.append(frag);
 
 function render(){
-  let n=0;
+  const searching=q.length>0;
+  const cat=CATS.find(c=>c.id===active);
+  const cnt={};CATS.forEach(c=>cnt[c.id]={n:0,t:0});
+  let all=0,matches=0,shown=0;
   for(const r of rows){
     const on=seen.has(r.name);
-    if(on)n++;
+    cnt[r.cat].t++;
+    if(on){cnt[r.cat].n++;all++}
     r.cb.checked=on;
     r.li.classList.toggle("done",on);
-    r.li.hidden=hideSeen&&on;
+    const inView=searching?r.hay.includes(q):r.cat===active;
+    if(inView)matches++;
+    const vis=inView&&!(hideSeen&&on);
+    r.li.hidden=!vis;
+    if(vis)shown++;
   }
-  countEl.textContent=n+" of "+rows.length+" seen";
-  fillEl.style.width=(n/rows.length*100)+"%";
+  listEl.classList.toggle("searching",searching);
+  CATS.forEach(c=>{
+    const t=tabBtns[c.id];
+    t.k.textContent=cnt[c.id].n+"/"+cnt[c.id].t;
+    const on=!searching&&c.id===active;
+    t.b.classList.toggle("on",on);
+    t.b.setAttribute("aria-selected",on?"true":"false");
+  });
+  countEl.textContent=all+" of "+rows.length+" seen overall";
+  fillEl.style.width=(all/rows.length*100)+"%";
   hideBtn.textContent=hideSeen?"Show all":"Hide seen";
+  catEl.textContent=searching
+    ? matches+" result"+(matches===1?"":"s")+" across all categories"
+    : cnt[active].n+" of "+cnt[active].t+" seen in "+cat.name;
+  toggleBtn.textContent=cnt[active].n===cnt[active].t?"Deselect all":"Select all";
+  toggleBtn.disabled=searching;
+  if(shown===0){
+    emptyEl.hidden=false;
+    emptyEl.textContent=searching&&matches===0?"No titles match your search."
+      :hideSeen&&matches>0?"Everything here is seen. Tap Show all to see the list again."
+      :"Nothing here.";
+  }else emptyEl.hidden=true;
 }
+
+function toast(msg){
+  toastEl.textContent=msg;toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1900);
+}
+function setTab(id){
+  active=id;saveTab();render();
+  window.scrollTo(0,0);
+  tabBtns[id].b.scrollIntoView({inline:"center",block:"nearest"});
+}
+toggleBtn.addEventListener("click",()=>{
+  const mine=rows.filter(r=>r.cat===active);
+  const full=mine.every(r=>seen.has(r.name));
+  mine.forEach(r=>{if(full)seen.delete(r.name);else seen.add(r.name)});
+  render();save();
+});
 hideBtn.addEventListener("click",()=>{hideSeen=!hideSeen;render()});
+qEl.addEventListener("input",()=>{q=qEl.value.trim().toLowerCase();render();window.scrollTo(0,0)});
+nextBtn.addEventListener("click",()=>{
+  const cand=rows.filter(r=>!r.li.hidden&&!seen.has(r.name));
+  if(!cand.length){toast(q?"No unseen titles in these results":"All seen in this category");return}
+  const limit=topEl.offsetHeight+60;
+  const pick=cand.find(r=>r.li.getBoundingClientRect().top>limit)||cand[0];
+  pick.li.scrollIntoView({block:"center",behavior:"smooth"});
+  pick.li.classList.remove("flash");void pick.li.offsetWidth;pick.li.classList.add("flash");
+});
 
-function start(d){
-  seen=new Set(d&&Array.isArray(d.ids)?d.ids:loadLocal());
-  render();
+
+/* swipe between tabs */
+const pageEl=$("page");
+let sx=0,sy=0,st=0,dx=0,down=false,horiz=false,gaveUp=false,busy=false,blockClick=0;
+function idx(){return CATS.findIndex(c=>c.id===active)}
+pageEl.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"||busy||q||e.target.closest("#q"))return;
+  down=true;horiz=false;gaveUp=false;dx=0;sx=e.clientX;sy=e.clientY;st=Date.now();
+});
+pageEl.addEventListener("pointermove",e=>{
+  if(!down||gaveUp)return;
+  const mx=e.clientX-sx,my=e.clientY-sy;
+  if(!horiz){
+    if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.4){
+      horiz=true;pageEl.style.willChange="transform";pageEl.style.transition="none";
+      try{pageEl.setPointerCapture(e.pointerId)}catch(err){}
+    }else if(Math.abs(my)>10){gaveUp=true;down=false;return}
+    else return;
+  }
+  const i=idx(),dir=mx<0?1:-1,has=!!CATS[i+dir];
+  dx=has?mx:mx*0.25;
+  pageEl.style.transform="translateX("+dx+"px)";
+  pageEl.style.opacity=String(1-Math.min(Math.abs(dx)/450,0.3));
+});
+function endSwipe(cancel){
+  if(!down)return;
+  down=false;
+  if(!horiz)return;
+  horiz=false;blockClick=Date.now()+350;
+  const i=idx(),dir=dx<0?1:-1,next=CATS[i+dir];
+  const w=pageEl.offsetWidth||360,dt=Math.max(Date.now()-st,1);
+  const fast=Math.abs(dx)/dt>0.45&&Math.abs(dx)>40;
+  const commit=!cancel&&next&&(Math.abs(dx)>w*0.25||fast);
+  busy=true;
+  if(commit){
+    pageEl.style.transition="transform .17s ease-in,opacity .17s ease-in";
+    pageEl.style.transform="translateX("+(-dir*w)+"px)";
+    pageEl.style.opacity="0";
+    setTimeout(()=>{
+      setTab(next.id);
+      pageEl.style.transition="none";
+      pageEl.style.transform="translateX("+(dir*w*0.6)+"px)";
+      void pageEl.offsetWidth;
+      pageEl.style.transition="transform .22s ease-out,opacity .22s ease-out";
+      pageEl.style.transform="translateX(0)";
+      pageEl.style.opacity="1";
+      setTimeout(()=>{pageEl.style.transition="";pageEl.style.willChange="";busy=false},240);
+    },175);
+  }else{
+    pageEl.style.transition="transform .2s ease-out,opacity .2s ease-out";
+    pageEl.style.transform="translateX(0)";
+    pageEl.style.opacity="1";
+    setTimeout(()=>{pageEl.style.transition="";pageEl.style.willChange="";busy=false},210);
+  }
 }
-start(null);
+pageEl.addEventListener("pointerup",()=>endSwipe(false));
+pageEl.addEventListener("pointercancel",()=>endSwipe(true));
+pageEl.addEventListener("click",e=>{if(Date.now()<blockClick){e.preventDefault();e.stopPropagation()}},true);
 
+render();
+tabBtns[active].b.scrollIntoView({inline:"center",block:"nearest"});
 </script>
 <script>
 if ("serviceWorker" in navigator) {
